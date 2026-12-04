@@ -4332,6 +4332,30 @@ addEventListener('touchend',e=>{ for(const t of e.changedTouches) if(t.identifie
 addEventListener('touchcancel',e=>{ for(const t of e.changedTouches) if(t.identifier===touchNade) touchNade=null; },{passive:true});
 addEventListener('keydown',e=>{ if(e.code==='KeyV'&&state==='play') cycleBomb(); });
 let BB=null; try{ const T=$('touch'); if(T){ BB=document.createElement('div'); BB.className='btn'; BB.textContent='BOMB'; BB.style.cssText='position:absolute;right:192px;bottom:88px;width:50px;height:34px;font-size:9px;display:flex;align-items:center;justify-content:center'; T.appendChild(BB); } }catch(e){}
+
+// ===== cleaner touch layout: shooting cluster around the right thumb, rare actions on the left edge, ammo up top =====
+(function(){ try{ if(!isTouch) return; const css=document.createElement('style'); css.textContent=`
+#touch .btn{background:rgba(0,0,0,.18);border:1.5px solid rgba(255,255,255,.38);color:rgba(255,255,255,.8);font-size:10px;letter-spacing:1px}
+#fireB{right:24px!important;bottom:26px!important;width:90px!important;height:90px!important;font-size:13px!important;background:rgba(255,60,40,.2)!important;border-color:rgba(255,120,100,.65)!important}
+#aimB{right:130px!important;bottom:30px!important;width:60px!important;height:60px!important}
+#swapB{right:112px!important;bottom:112px!important;width:44px!important;height:44px!important;font-size:9px!important}
+#reloadB{right:34px!important;bottom:132px!important;width:48px!important;height:48px!important;font-size:9px!important}
+#zoomB{right:186px!important;bottom:100px!important}
+#crouchB{left:14px!important;right:auto!important;bottom:150px!important;width:50px!important;height:50px!important;font-size:9px!important}
+#nadeB{display:none!important}
+#bombPill{left:14px!important;right:auto!important;bottom:212px!important;width:50px!important;height:30px!important;border-radius:15px!important}
+#ammo{right:18px!important;left:auto!important;top:12px!important;bottom:auto!important;font-size:24px!important}
+#nades{right:18px!important;left:auto!important;top:44px!important;bottom:auto!important}
+#geBul{display:none!important}
+#muteB{top:auto!important;bottom:14px!important;left:50%!important;right:auto!important;margin-left:-15px}
+`; document.head.appendChild(css); if(typeof BB!=='undefined'&&BB) BB.id='bombPill';
+  // double-tap the top-right corner to throw a grenade (a medium-strength throw)
+  const hint=document.createElement('div'); hint.id='nadeZone'; hint.innerHTML='<b>⬤⬤</b> DOUBLE-TAP<br>GRENADE'; hint.style.cssText='position:fixed;right:14px;top:62px;width:96px;padding:6px 0;border:1.5px dashed rgba(255,255,255,.28);border-radius:10px;text-align:center;font:bold 9px/1.4 "Courier New",monospace;letter-spacing:1px;color:rgba(255,255,255,.55);pointer-events:none;z-index:4;display:none'; document.body.appendChild(hint);
+  setInterval(()=>{ hint.style.display=(state==='play')?'block':'none'; },300);
+  let lastTap=0, tapStart=null; const inZone=t=>t.clientX>innerWidth*.72&&t.clientY<innerHeight*.42&&!inRect($('muteB'),t,6)&&!inRect($('watchBtn'),t,6);
+  addEventListener('touchstart',e=>{ if(state!=='play') return; for(const t of e.changedTouches) if(inZone(t)) tapStart={id:t.identifier,x:t.clientX,y:t.clientY,t0:performance.now()}; },{passive:true});
+  addEventListener('touchend',e=>{ if(!tapStart||state!=='play') return; for(const t of e.changedTouches){ if(t.identifier!==tapStart.id) continue; const quick=performance.now()-tapStart.t0<320&&Math.hypot(t.clientX-tapStart.x,t.clientY-tapStart.y)<18; tapStart=null; if(!quick) continue;
+    const now=performance.now(); if(now-lastTap<420){ lastTap=0; try{ throwPlayerNade(); touchNade='dt'; setTimeout(()=>{ if(touchNade==='dt') touchNade=null; },480); hint.style.borderColor='#ffd84a'; setTimeout(()=>hint.style.borderColor='rgba(255,255,255,.28)',400); }catch(_){} } else lastTap=now; } },{passive:true}); }catch(e){ console.warn('touchlayout',e); } })();
 const nadeHeld=()=>{ if(keys.KeyG||touchNade!==null) return true; try{ const p=navigator.getGamepads&&PAD.idx!==null&&navigator.getGamepads()[PAD.idx]; if(p&&p.buttons[5]&&p.buttons[5].pressed) return true; }catch(e){} return false; };
 const _tpn=throwPlayerNade;
 throwPlayerNade=function(){ if(state!=='play'||charge) return;
